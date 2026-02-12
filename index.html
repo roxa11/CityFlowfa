@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CityFlow — Акимат города Семей</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- CORE STYLES (EGOV STYLE) --- */
+        :root {
+            --primary-blue: #005baa; 
+            --primary-dark: #004a8b;
+            --secondary-bg: #f2f4f7;
+            --white: #ffffff;
+            --text-main: #333333;
+            --text-light: #7f8c8d;
+            --ai-accent: #6c5ce7;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --shadow-card: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Roboto', 'Segoe UI', sans-serif;
+            background-color: var(--secondary-bg);
+            color: var(--text-main);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        header {
+            background: var(--white);
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 5%;
+            border-bottom: 3px solid var(--primary-blue);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .brand { display: flex; align-items: center; gap: 15px; }
+        .brand-text { display: flex; flex-direction: column; }
+        .brand-title { font-size: 20px; font-weight: 700; color: var(--primary-blue); text-transform: uppercase; }
+        .brand-subtitle { font-size: 11px; color: var(--text-light); }
+
+        .user-panel { display: flex; align-items: center; gap: 15px; }
+        .btn-logout { background: transparent; border: 1px solid var(--danger); color: var(--danger); padding: 8px 16px; border-radius: 4px; cursor: pointer; font-size: 13px; }
+        .btn-logout:hover { background: var(--danger); color: var(--white); }
+
+        .main-container { max-width: 1000px; margin: 30px auto; padding: 0 20px; min-height: 80vh; }
+        .card { background: var(--white); border-radius: 8px; padding: 30px; margin-bottom: 25px; box-shadow: var(--shadow-card); border-top: 4px solid transparent; animation: fadeIn 0.4s ease-in-out; }
+        .card-citizen { border-top-color: var(--primary-blue); }
+        .card-admin { border-top-color: var(--warning); }
+        .card-worker { border-top-color: var(--ai-accent); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        h2 { margin-top: 0; color: var(--primary-blue); font-weight: 600; }
+        h3 { font-size: 16px; color: var(--text-main); margin-bottom: 15px; font-weight: 600; }
+
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-size: 13px; color: var(--text-light); font-weight: 500; }
+        input, select, textarea { width: 100%; padding: 12px 15px; border: 1px solid #dce1e6; border-radius: 4px; font-size: 14px; background: #fafafa; box-sizing: border-box; }
+        
+        .btn-primary { background: var(--primary-blue); color: var(--white); border: none; padding: 12px 30px; border-radius: 4px; font-weight: 500; cursor: pointer; width: 100%; transition: 0.2s; }
+        .btn-primary:hover { opacity: 0.9; }
+
+        .ai-panel { background: #f8f9fe; border: 1px dashed var(--ai-accent); border-radius: 6px; padding: 15px; margin-top: 15px; position: relative; }
+        .ai-badge { position: absolute; top: -10px; right: 15px; background: var(--ai-accent); color: white; font-size: 10px; font-weight: bold; padding: 4px 10px; border-radius: 12px; }
+        .ai-content { font-size: 13px; color: #4a4a4a; line-height: 1.5; }
+
+        .hidden { display: none !important; }
+        .status-badge { padding: 5px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+        .st-new { background: #eee; color: #777; }
+        .st-process { background: #fff3cd; color: #856404; }
+        .st-done { background: #d4edda; color: #155724; }
+        .st-reject { background: #f8d7da; color: #721c24; }
+        .req-photo { width: 100%; max-height: 300px; object-fit: cover; border-radius: 6px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <div class="brand-text">
+            <span class="brand-title">CityFlow</span>
+            <span class="brand-subtitle">Цифровой Акимат г. Семей</span>
+        </div>
+    </div>
+    <div class="user-panel hidden" id="userPanel">
+        <span id="userNameDisplay"></span>
+        <button class="btn-logout" onclick="App.logout()">Выйти</button>
+    </div>
+</header>
+
+<div class="main-container">
+    <div id="view-login" class="card">
+        <h2 style="text-align:center">Вход в систему</h2>
+        <div class="form-group">
+            <label>ИИН</label>
+            <input type="text" id="login-iin" placeholder="12 цифр (Админ: 999999999999, Подрядчик: 222222222222)">
+        </div>
+        <div class="form-group">
+            <label>ФИО</label>
+            <input type="text" id="login-name" placeholder="Введите имя">
+        </div>
+        <button class="btn-primary" onclick="App.login()">Войти</button>
+    </div>
+
+    <div id="view-citizen" class="hidden">
+        <div class="card card-citizen">
+            <h2>Подать обращение</h2>
+            <div class="form-group">
+                <label>Адрес</label>
+                <input id="req-address" placeholder="Улица, дом...">
+            </div>
+            <div class="form-group">
+                <label>Категория</label>
+                <select id="req-category">
+                    <option value="roads">Дороги</option>
+                    <option value="lights">Освещение</option>
+                    <option value="trash">Мусор</option>
+                    <option value="water">Вода</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Описание</label>
+                <textarea id="req-desc" rows="3"></textarea>
+            </div>
+            <button class="btn-primary" onclick="App.createRequest()">Отправить</button>
+        </div>
+        <h3>Мои заявки</h3>
+        <div id="citizen-history"></div>
+    </div>
+
+    <div id="view-admin" class="hidden">
+        <div class="card card-admin">
+            <h2>Мониторинг Акимата</h2>
+            <div id="admin-stats"></div>
+        </div>
+        <div id="admin-feed"></div>
+    </div>
+
+    <div id="view-worker" class="hidden">
+        <div class="card card-worker">
+            <h2>Кабинет Подрядчика</h2>
+            <p>Наряды на выполнение работ в г. Семей</p>
+        </div>
+        <div id="worker-feed"></div>
+    </div>
+</div>
+
+<script>
+    const App = {
+        roles: { ADMIN: '999999999999', WORKER: '222222222222' },
+
+        init: function() {
+            this.checkSession();
+        },
+
+        checkSession: function() {
+            const user = localStorage.getItem('cityflow_user');
+            if (user) {
+                this.currentUser = JSON.parse(user);
+                this.renderUI();
+            } else {
+                this.showView('view-login');
+            }
+        },
+
+        login: function() {
+            const iin = document.getElementById('login-iin').value;
+            const name = document.getElementById('login-name').value;
+            let role = 'citizen';
+            if (iin === this.roles.ADMIN) role = 'admin';
+            if (iin === this.roles.WORKER) role = 'worker';
+            
+            this.currentUser = { iin, name, role };
+            localStorage.setItem('cityflow_user', JSON.stringify(this.currentUser));
+            this.renderUI();
+        },
+
+        logout: function() {
+            localStorage.removeItem('cityflow_user');
+            location.reload();
+        },
+
+        showView: function(id) {
+            ['view-login', 'view-citizen', 'view-admin', 'view-worker'].forEach(v => document.getElementById(v).classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+        },
+
+        renderUI: function() {
+            document.getElementById('userPanel').classList.remove('hidden');
+            document.getElementById('userNameDisplay').innerText = this.currentUser.name;
+            this.showView('view-' + this.currentUser.role);
+            
+            if (this.currentUser.role === 'citizen') this.renderCitizenHistory();
+            if (this.currentUser.role === 'admin') this.renderAdminFeed();
+            if (this.currentUser.role === 'worker') this.renderWorkerFeed();
+        },
+
+        getRequests: function() {
+            return JSON.parse(localStorage.getItem('cityflow_db') || '[]');
+        },
+
+        updateRequestData: function(id, data, refresh) {
+            let db = this.getRequests();
+            const idx = db.findIndex(r => r.id == id);
+            if (idx !== -1) {
+                db[idx] = { ...db[idx], ...data };
+                localStorage.setItem('cityflow_db', JSON.stringify(db));
+                if (refresh) this.renderUI();
+            }
+        },
+
+        // --- AI LOGIC ---
+        aiSimulateDamage: function(cat) {
+            const base = {
+                'roads': { min: 350000, max: 600000, machine: 'Асфальтоукладчик, Каток', mat: 'Асфальт, Битум' },
+                'lights': { min: 60000, max: 120000, machine: 'Автовышка', mat: 'LED прожектор, Кабель' },
+                'trash': { min: 10000, max: 25000, machine: 'Мусоровоз', mat: '—' },
+                'water': { min: 90000, max: 180000, machine: 'Экскаватор', mat: 'Трубы ПВХ, Муфты' },
+                'other': { min: 30000, max: 100000, machine: 'Грузовик', mat: 'Стройматериалы' }
+            };
+            const cfg = base[cat] || base['other'];
+            const budget = Math.floor(Math.random() * (cfg.max - cfg.min) + cfg.min);
+            return {
+                machinery: cfg.machine,
+                materials: cfg.mat,
+                budgetAI: budget,
+                formattedBudget: budget.toLocaleString('ru-RU') + ' ₸',
+                time: Math.floor(Math.random() * 3) + 1 + ' дня'
+            };
+        },
+
+        // --- CITIZEN ---
+        createRequest: function() {
+            const db = this.getRequests();
+            const newReq = {
+                id: Date.now(),
+                iin: this.currentUser.iin,
+                author: this.currentUser.name,
+                address: document.getElementById('req-address').value,
+                category: document.getElementById('req-category').value,
+                desc: document.getElementById('req-desc').value,
+                status: 'new',
+                date: new Date().toLocaleDateString('ru-RU'),
+                contractorProposal: null
+            };
+            db.push(newReq);
+            localStorage.setItem('cityflow_db', JSON.stringify(db));
+            this.renderCitizenHistory();
+        },
+
+        renderCitizenHistory: function() {
+            const my = this.getRequests().filter(r => r.iin === this.currentUser.iin);
+            document.getElementById('citizen-history').innerHTML = my.map(r => `
+                <div class="card">
+                    <small>${r.date} | Статус: ${r.status}</small>
+                    <h3>${r.address}</h3>
+                    <p>${r.desc}</p>
+                </div>
+            `).join('');
+        },
+
+        // --- WORKER ---
+        renderWorkerFeed: function() {
+            const db = this.getRequests();
+            const todoList = db.filter(r => r.status === 'approved' || r.status === 'contractor_proposed' || r.status === 'proposal_accepted');
+            const container = document.getElementById('worker-feed');
+
+            container.innerHTML = todoList.map(r => {
+                if (!r.workerData) {
+                    r.workerData = this.aiSimulateDamage(r.category);
+                    this.updateRequestData(r.id, { workerData: r.workerData }, false);
+                }
+                const prop = r.contractorProposal || {};
+
+                return `
+                <div class="card card-worker">
+                    <h3>Наряд №${r.id}</h3>
+                    <p><b>Адрес:</b> ${r.address}</p>
+                    <div class="ai-panel">
+                        <span class="ai-badge">AI Смета</span>
+                        <div class="ai-content">
+                            Рекомендация: ${r.workerData.machinery}<br>
+                            Бюджет: <b>${r.workerData.formattedBudget}</b>
+                        </div>
+                    </div>
+                    <div style="margin-top:15px">
+                        <label>Ваша сумма (₸)</label>
+                        <input type="number" id="offer-${r.id}" value="${prop.amount || r.workerData.budgetAI}">
+                        <label>Комментарий</label>
+                        <textarea id="offer-comment-${r.id}">${prop.comment || ''}</textarea>
+                        <button class="btn-primary" onclick="App.submitProposal(${r.id})">Отправить предложение</button>
+                        <div style="margin-top:10px; font-weight:bold;">
+                            ${prop.status === 'pending' ? '<span style="color:orange">⏳ На проверке акимата</span>' : ''}
+                            ${prop.status === 'accepted' ? '<span style="color:green">✅ Одобрено! Приступайте</span>' : ''}
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        },
+
+        submitProposal: function(id) {
+            const amount = document.getElementById(`offer-${id}`).value;
+            const comment = document.getElementById(`offer-comment-${id}`).value;
+            const proposalData = {
+                amount: parseInt(amount),
+                comment: comment,
+                date: new Date().toLocaleString('ru-RU'),
+                status: 'pending'
+            };
+            this.updateRequestData(id, { contractorProposal: proposalData, status: 'contractor_proposed' }, true);
+            alert('Предложение отправлено!');
+        },
+
+        // --- ADMIN ---
+        renderAdminFeed: function() {
+            const db = this.getRequests();
+            document.getElementById('admin-feed').innerHTML = db.map(r => `
+                <div class="card">
+                    <b>${r.author} | ${r.address}</b>
+                    <p>${r.desc}</p>
+                    <select onchange="App.updateRequestData(${r.id}, {status: this.value}, true)">
+                        <option value="new" ${r.status==='new'?'selected':''}>Новая</option>
+                        <option value="approved" ${r.status==='approved'?'selected':''}>Одобрить</option>
+                        <option value="rejected" ${r.status==='rejected'?'selected':''}>Отказать</option>
+                    </select>
+
+                    ${r.contractorProposal ? `
+                    <div class="ai-panel" style="border-color:#0984e3; background:#eef6ff;">
+                        <span class="ai-badge" style="background:#0984e3">Предложение подрядчика</span>
+                        <div class="ai-content">
+                            <b>Сумма:</b> ${r.contractorProposal.amount.toLocaleString()} ₸<br>
+                            <b>Комментарий:</b> ${r.contractorProposal.comment}<br>
+                            ${r.contractorProposal.status === 'pending' ? `
+                                <button onclick="App.acceptProposal(${r.id})" style="background:green; color:white; border:none; padding:5px; margin-top:5px; border-radius:4px; cursor:pointer;">Принять</button>
+                                <button onclick="App.revisionProposal(${r.id})" style="background:red; color:white; border:none; padding:5px; margin-top:5px; border-radius:4px; cursor:pointer;">На доработку</button>
+                            ` : `Статус предложения: ${r.contractorProposal.status}`}
+                        </div>
+                    </div>` : ''}
+                </div>
+            `).join('');
+        },
+
+        acceptProposal: function(id) {
+            const db = this.getRequests();
+            const idx = db.findIndex(r => r.id == id);
+            db[idx].contractorProposal.status = 'accepted';
+            db[idx].status = 'proposal_accepted';
+            localStorage.setItem('cityflow_db', JSON.stringify(db));
+            this.renderUI();
+        },
+
+        revisionProposal: function(id) {
+            const db = this.getRequests();
+            const idx = db.findIndex(r => r.id == id);
+            db[idx].contractorProposal.status = 'revision';
+            db[idx].status = 'approved'; // Возвращаем в статус просто одобренной, чтобы подрядчик исправил
+            localStorage.setItem('cityflow_db', JSON.stringify(db));
+            this.renderUI();
+        }
+    };
+
+    window.onload = () => App.init();
+</script>
+</body>
+</html>
